@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion Detection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<style>
+    
+
+    body {
+        background: url("/static/heart.png") no-repeat center center fixed;
+        background-size: cover; 
+        width: 100vw;  /* Ensures full width */
+        height: 100vh; /* Ensures full height */
+        font-family: 'Poppins', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    
+        </style>
+<body class="flex items-center justify-center min-h-screen">
+    <div class="bg-white bg-opacity-90 shadow-2xl rounded-3xl p-8 w-full max-w-md text-center border border-gray-300 backdrop-blur-lg">
+        <h1 class="text-4xl font-bold text-gray-900 mb-6 drop-shadow-lg">Emotion Detection</h1>
+        
+        <input type="file" id="imageUpload" accept="image/*" class="block w-full text-sm text-gray-700 border border-gray-300 rounded-md p-3 mb-6 cursor-pointer focus:outline-none shadow-lg">
+        
+        <button onclick="uploadImage()" class="bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white font-bold py-3 px-6 rounded-full transition shadow-xl">Predict Emotion</button>
+        
+        <div class="mt-6">
+            <img id="image-preview" src="" alt="Image Preview" class="max-w-xs mx-auto hidden rounded-lg shadow-2xl border border-gray-200">
+        </div>
+        
+        <div id="results" class="mt-6 text-lg text-gray-800 font-medium text-left px-4">
+        </div>
+    </div>
+
+    <script>
+        function uploadImage() {
+            let fileInput = document.getElementById("imageUpload");
+            let file = fileInput.files[0];
+
+            if (!file) {
+                alert("Please select an image first!");
+                return;
+            }
+
+            let formData = new FormData();
+            formData.append("file", file);
+
+            // Show image preview
+            let reader = new FileReader();
+            reader.onload = function(e) {
+                let img = document.getElementById("image-preview");
+                img.src = e.target.result;
+                img.classList.remove("hidden");
+            };
+            reader.readAsDataURL(file);
+
+            // Send to Flask API
+            fetch("/predict", {
+                method: "POST",
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                let resultDiv = document.getElementById("results");
+                if (data.error) {
+                    resultDiv.innerHTML = `<p class='text-red-600 font-semibold'>Error: ${data.error}</p>`;
+                } else {
+                    let resultText = `<h3 class='text-xl font-bold text-gray-900'>Predicted Emotion: ${data.predicted_emotion}</h3>`;
+                    resultText += "<h4 class='mt-2 font-semibold text-gray-800'>Emotion Scores:</h4><ul class='list-disc pl-6 mt-2 text-gray-700'>";
+                    for (let emotion in data.scores) {
+                        resultText += `<li class='pl-2'>${emotion}: ${(data.scores[emotion] * 100).toFixed(2)}%</li>`;
+                    }
+                    resultText += "</ul>";
+                    resultDiv.innerHTML = resultText;
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                document.getElementById("results").innerHTML = `<p class='text-red-600 font-semibold'>Failed to predict emotion.</p>`;
+            });
+        }
+    </script>
+</body>
+</html>
